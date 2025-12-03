@@ -3,17 +3,7 @@ using { /Verse.org/Simulation }
 using { /UnrealEngine.com/Temporary/Diagnostics }
 
 game_manager := class(creative_device):
-    var Songs:[]song = array:
-        songs.bbl_drizzy{}
-        songs.bussin{}
-        songs.invincible{}
-        songs.uwu_burst{}
-        songs.the_raven{}
-        songs.dead_of_night{}
-        songs.fearless{}
-        songs.royalty{}
-        songs.bussin_snapped{}
-
+    var Songs:[]song = array{}
     @editable CreateLobbyButton:button_device = button_device{}
     @editable JoinLobbyButton:button_device = button_device{}
     @editable AudioPlayers:[]audio_player_device = array{}
@@ -36,6 +26,7 @@ game_manager := class(creative_device):
             songs.fearless{}
             songs.royalty{}
             songs.bussin_snapped{}
+            songs.favela{}
         
         CreateLobbyButton.InteractedWithEvent.Subscribe(OnCreateLobbyInteracted)
         JoinLobbyButton.InteractedWithEvent.Subscribe(OnJoinLobbyInteracted)

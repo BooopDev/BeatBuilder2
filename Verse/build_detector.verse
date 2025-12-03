@@ -12,16 +12,21 @@ build_detector:= class:
         if (Player := BuildZone.PlayerOP?):
             for:
                 Detector:BuildZone.Detectors
-                Lane := Detector.Lane
-                Note := Detector.Note
                 PropMover:= Detector.PropMover
             do:
                 PropMover.Enable()
                 PropMover.Begin()
-                PropHitEvent := PropMover.PropHitEvent.SubscribeEmpty(OnPropHit, (Detector, Player, Song))
-                set HitEventSubscriptions += array{PropHitEvent}
 
-            SongCompleteEvent.Await()
+            race:
+                SongCompleteEvent.Await()
+                loop:
+                    Detector := BuildZone.LeftHitEvent.Await()
+                    spawn {NewBuildDetected(Detector, Player, Song)}
+                    Sleep(0.0)
+                loop:
+                    Detector := BuildZone.RightHitEvent.Await()
+                    spawn {NewBuildDetected(Detector, Player, Song)}
+                    Sleep(0.0)
     }
 
     Cleanup():void={

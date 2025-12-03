@@ -38,7 +38,7 @@ song_manager := class:
             NotedMissedEvent:= BeatSpawner.NotedMissedEvent
             SongCompleteEvent := SongCompleteEvent
 
-        spawn {PlayAudio(Song.AudioPlayer, Player, Track.StartDelay)}
+        spawn {PlayAudio(Song.AudioPlayer, Player, Track.StartDelay - Config.InputOffset)}
 
         race:
             BeatSpawner.Start()

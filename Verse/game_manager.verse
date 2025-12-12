@@ -1,21 +1,24 @@
 using { /Fortnite.com/Devices }
 using { /Verse.org/Simulation }
 using { /UnrealEngine.com/Temporary/Diagnostics }
+using { /UnrealEngine.com/Temporary/UI }
 
 game_manager := class(creative_device):
-    var Songs:[]song = array{}
     @editable CreateLobbyButton:button_device = button_device{}
     @editable JoinLobbyButton:button_device = button_device{}
     @editable AudioPlayers:[]audio_player_device = array{}
     @editable NoteTracker:tracker_device = tracker_device{}
     @editable GameConfig:game_config = game_config{}
     @editable BuildZones:[]build_zone = array{}
+    @editable GoldGranter:item_granter_device = item_granter_device{}
+
+    var Songs:[]song = array{}
     var Lobbies:[]lobby_manager = array{}
     var PlayerList:[player]player_data = map{}
 
     SessionManager:session_manager = session_manager{}
 
-    OnBegin<override>()<suspends>:void=
+    OnBegin<override>()<suspends>:void={
         set Songs = array:
             songs.bbl_drizzy{}
             songs.bussin{}
@@ -31,12 +34,14 @@ game_manager := class(creative_device):
         CreateLobbyButton.InteractedWithEvent.Subscribe(OnCreateLobbyInteracted)
         JoinLobbyButton.InteractedWithEvent.Subscribe(OnJoinLobbyInteracted)
         set Lobbies = GetLobbies()
+        for (BuildZone:BuildZones) do BuildZone.Initialize()
         for(Index->Song:Songs, AudioPlayer := AudioPlayers[Index]) do set Song.AudioPlayer = AudioPlayer
 
         SessionManager.Initialize(Self)
         Print("{Lobbies.Length} Lobbies Found")
         Print ("{Songs.Length} Songs Found")
         Print("{BuildZones.Length} Buildzones Found")
+    }
 
     OnCreateLobbyInteracted(Agent:agent):void = spawn{OpenCreateLobbyUI(Agent)}
     OnJoinLobbyInteracted(Agent:agent):void = spawn{OpenJoinLobbyUI(Agent)}
@@ -81,7 +86,7 @@ game_manager := class(creative_device):
             Lobby
     
     GetAvailableLobby()<decides><transacts>:lobby_manager=
-        AvailableLobbies:= for (Lobby: Lobbies, Lobby.IsAvailable?) do Lobby
+        AvailableLobbies:= for (Lobby: Lobbies, Lobby.IsAvailable?, not Lobby.Host?) do Lobby
         AvailableLobbies[0]
 
     GetAvailableBuildZone()<decides><transacts>:build_zone={

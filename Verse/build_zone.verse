@@ -6,7 +6,6 @@ using { /Verse.org/Simulation/Tags }
 build_zone_tag := class(tag){}
 
 build_zone:= class<unique>(creative_device):
-    @editable Lanes:[]lane = array{}
     @editable Detectors:[]note_detector = array{}
     @editable LeftExplosive:explosive_device = explosive_device{}
     @editable RightExplosive:explosive_device = explosive_device{}
@@ -14,38 +13,53 @@ build_zone:= class<unique>(creative_device):
     var PlayerOP:?player = false
     var InitialTransform:?transform = false
     var NoteQueue:[]tuple(note_type,lane_enum,float,creative_prop) = array{}
+
+    var PerfectScore:int = 0
+    var AmazingScore:int = 0
+    var GreatScore:int = 0
+    var OkayScore:int = 0
+    var NearMissScore:int = 0
+    var MissScore:int = 0
     var CurrentScore:int = 0
     var LongestStreak:int = 0
-    var HasInitialized:logic = false
+
+    UIManager:ui_manager = ui_manager{}
+
     BuildEvent:event(tuple(note_type,lane_enum,float)) = event(tuple(note_type,lane_enum,float)){}
-    
     LeftHitEvent:event(note_detector) = event(note_detector){}
     RightHitEvent:event(note_detector) = event(note_detector){}
     ExitEvent:event() = event(){}
 
-    Initialize(Player:player):build_zone=
+    Initialize():void={
         ResetData()
-        set PlayerOP = option {Player}
         set InitialTransform = option{GetTransform()}
-        if (not HasInitialized?):
-            SubscribePropMovers(Player)
-            set HasInitialized = true
-        return Self
+        SubscribePropMovers()
+    }
+
+    Register(Player:player):void={
+        ResetData()
+        UIManager.Initialize(Player)
+        set PlayerOP = option {Player}
+    }
 
     Unregister():void={
+        ResetData()
         set PlayerOP = false
-        set CurrentScore = 0
-        set LongestStreak = 0
-        set NoteQueue = array{}
     }
 
     ResetData():void={
         set CurrentScore = 0
         set LongestStreak = 0
+        set PerfectScore = 0
+        set AmazingScore = 0
+        set GreatScore = 0
+        set OkayScore = 0
+        set NearMissScore = 0
+        set MissScore = 0
         set NoteQueue = array{}
     }
 
-    SubscribePropMovers(Player:player):void={
+    SubscribePropMovers():void={
         for (Detector:Detectors):
             Detector.PropMover.PropHitEvent.SubscribeEmpty(OnPropHit, Detector)
     }

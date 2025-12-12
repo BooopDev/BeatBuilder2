@@ -78,8 +78,10 @@ lobby_manager := class(creative_device):
             SongManager:= song_manager{}
             SongManager.StartSong(Song, Track, BuildZones, GameManager.GameConfig)
             
-            for (Player:Players) do GameManager.GameConfig.HubTeleporter.Teleport(Player)
-
+            for (Player:Players):
+                GameManager.GameConfig.HubTeleporter.Teleport(Player)
+                GameManager.GoldGranter.GrantItem(Player)
+                
             Cleanup()
     }
 

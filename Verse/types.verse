@@ -25,25 +25,15 @@ note_type<public> := enum:
         note_type.RoofNote => "Roof Note"
 }
 
-lane<public>:= class<concrete>:
-    @editable Name<public>:string = ""
-    @editable ExplosiveDevice<public>:explosive_device = explosive_device{}
-    @editable Detectors<public>:[]detector = array{}
-
-detector<public>:= class<concrete>:
-    @editable Name<public>:string = ""
-    @editable PropMover<public>:prop_mover_device = prop_mover_device{}
-    @editable Trigger<public>:trigger_device = trigger_device{}
-
 note_detector<public> := class<concrete>:
     @editable Lane<public>: lane_enum = lane_enum.LeftLane
     @editable Note<public>: note_type = note_type.WallNote
     @editable PropMover<public>: prop_mover_device = prop_mover_device{}
 
-
 note_window<public>:= class<unique><concrete>:
     @editable Name<public>:string = ""
     @editable PreDelay<public>:float = 0.0
     @editable PostDelay<public>:float = 0.0
-    @editable Score<public>:int = 0
+    @editable ScoreMultiplier<public>:float = 1.0
     @editable HUDDevice<public>:hud_message_device = hud_message_device{}
+    @editable Accuracy<public>:float = 1.0

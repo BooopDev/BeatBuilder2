@@ -43,7 +43,7 @@ session_manager := class():
 
             set GameManager.PlayerList[Player] = NewPlayerData
         then:
-            NewPlayerData.BuildZone.Initialize(Player)
+            NewPlayerData.BuildZone.Register(Player)
             Print("SessionManager:\n"+ P2M(Player) + " registered")
     }
 

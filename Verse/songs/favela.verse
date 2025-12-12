@@ -2,9 +2,9 @@ using { /Verse.org/Assets }
 
 favela<public> := class(song):
     Name<override>:string = "Favela"
-    Artist<override>:string= "Metro Boomin"
+    Artist<override>:string= "test"
     CoverArt<override>:texture = Dev.Textures.Albums.BBLDrizzyAlbum
-    Duration<override>:float = 170.9
+    Duration<override>:float = 10.0
     Tracks<override>:[]track = array:
         track:
             Name:= "Easy"

@@ -13,3 +13,5 @@ game_config<public>:= struct<concrete><public>:
     @editable HubTeleporter<public>:teleporter_device = teleporter_device{}
     @editable ScoreHUDDevice<public>: hud_message_device = hud_message_device{}
     @editable ComboHUDDevice<public>: hud_message_device = hud_message_device{}
+    @editable BaseNoteScore<public>:int = 100
+    @editable MissHUDDevice<public>:hud_message_device = hud_message_device{}

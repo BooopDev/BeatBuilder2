@@ -6,18 +6,24 @@ score_manager:= class:
     Config:game_config
     NotedMissedEvent:event()
     SongCompleteEvent:event()
+
     var CurrentStreak:int = 0
     
     Start()<suspends>:void={
         if (Player:= BuildZone.PlayerOP?):
+            set BuildZone.CurrentScore = 0
+            set CurrentStreak = 0
+
             Config.ScoreHUDDevice.Show(Player, S2M("{BuildZone.CurrentScore}"))
                 
             race:
                 SongCompleteEvent.Await()
                 loop:
-                    AwaitBuildEvent()
+                    BuildData := BuildZone.BuildEvent.Await()
+                    AwaitBuildEvent(BuildData)
                 loop:
-                    AwaitMissEvent()
+                    NotedMissedEvent.Await()
+                    HandleMiss(Player)
     }
 
     Cleanup(Player:player):void={
@@ -25,31 +31,48 @@ score_manager:= class:
         Config.ComboHUDDevice.Hide(Player)
     }
 
-    AwaitBuildEvent()<suspends>:void={
-        BuildData:= BuildZone.BuildEvent.Await()
-        if (Result:= BuildData.OverlapsNote()?, Window:= Result(0), Prop:= Result(1), Player:= BuildZone.PlayerOP?):
-            if (Window.Name <> "Miss"):
-                set BuildZone.CurrentScore += Window.Score
-                set CurrentStreak += 1
+    AwaitBuildEvent(BuildData:tuple(note_type,lane_enum,float))<suspends>:void={
+        if:
+            Result := BuildData.OverlapsNote[]
+            Window := Result(0)
+            Prop := Result(1)
+            Player := BuildZone.PlayerOP?
+        then:
+            case(Window.Name):
+                "Perfect" => set BuildZone.PerfectScore += 1
+                "Amazing" => set BuildZone.AmazingScore += 1
+                "Great"   => set BuildZone.GreatScore += 1
+                "Okay"    => set BuildZone.OkayScore += 1
+                "NearMiss"=> set BuildZone.NearMissScore += 1
+                _         => set BuildZone.MissScore += 1
+            
 
-                if (CurrentStreak > BuildZone.LongestStreak):
-                    set BuildZone.LongestStreak = CurrentStreak
+            NoteScore := Floor[Config.BaseNoteScore * Window.ScoreMultiplier] or 0
+            set BuildZone.CurrentScore += NoteScore
+
+            set CurrentStreak += 1
+            if (CurrentStreak > BuildZone.LongestStreak):
+                set BuildZone.LongestStreak = CurrentStreak
 
             Window.HUDDevice.Show(Player)
             Config.ComboHUDDevice.Show(Player, S2M("X{CurrentStreak}"))
             Config.ScoreHUDDevice.Show(Player, S2M("{BuildZone.CurrentScore}"))
+
             Prop.Dispose()
-    }
-    
-    AwaitMissEvent()<suspends>:void={
-        NotedMissedEvent.Await()
-        if (Player:= BuildZone.PlayerOP?, Window:= Config.TimingWindows[Config.TimingWindows.Length - 1]):
-            set CurrentStreak = 0
-            Window.HUDDevice.Show(Player)
-            Config.ComboHUDDevice.Show(Player, S2M(""))
+        else:
+            if (Player := BuildZone.PlayerOP?):
+                HandleMiss(Player)
+        
     }
 
-    (BuildData:tuple(note_type,lane_enum,float)).OverlapsNote()<transacts>:?tuple(note_window,creative_prop)={
+    HandleMiss(Player:player):void={
+        set BuildZone.MissScore += 1
+        set CurrentStreak = 0
+        Config.MissHUDDevice.Show(Player)
+        Config.ComboHUDDevice.Show(Player, S2M(""))
+    }
+
+    (BuildData:tuple(note_type,lane_enum,float)).OverlapsNote()<transacts><decides>:tuple(note_window,creative_prop)={
         BuildStruct := BuildData(0)
         BuildLane := BuildData(1)
         BuildTime:= BuildData(2)
@@ -58,11 +81,6 @@ score_manager:= class:
         var BestWindowIndex:int = Config.TimingWindows.Length
         var TotalPre:float = 0.0
         var TotalPost:float = 0.0
-
-        Print(
-            "CheckingOverlap: Struct={BuildStruct.ToString()}, Lane={BuildLane.ToString()}, " +
-            "BuildTime={BuildTime}"
-        )
 
         for:
             NoteData:BuildZone.NoteQueue
@@ -90,10 +108,5 @@ score_manager:= class:
                     set BestWindowIndex = Index
                     set BestMatch = option{(Window, NoteProp)}
         
-        if (BestMatch?):
-            return BestMatch
-        else if (MissWindow := Config.TimingWindows[Config.TimingWindows.Length - 1]):
-            return option{(MissWindow, creative_prop{})}
-        else:
-            return false
+        return BestMatch?
     }

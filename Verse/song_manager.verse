@@ -44,16 +44,28 @@ song_manager := class:
             BeatSpawner.Start()
             BuildDetector.Start()
             ScoreManager.Start()
-            BuildZone.ExitEvent.Await()
-            Sleep(Song.Duration + Track.StartDelay + 2.0)
+            block:
+                BuildZone.ExitEvent.Await()
+                WaitAndFinish()
+            block:
+                Sleep(Song.Duration + Track.StartDelay)
+                WaitAndFinish()
 
         BeatSpawner.Cleanup()
         BuildDetector.Cleanup()
         ScoreManager.Cleanup(Player)
-
-        SongCompleteEvent.Signal()
         Song.AudioPlayer.Stop(Player)
+
+        if (Player.IsActive[], ScoreScreen := BuildZone.UIManager.ScoreScreenOP?):
+            ScoreScreen.UpdateData(BuildZone)
+            ScoreScreen.ShowInteractive()
+
         BuildZone.ResetData()
+    }
+
+    WaitAndFinish()<suspends>:void={
+        SongCompleteEvent.Signal()
+        Sleep(1.0)
     }
 
     PlayAudio(AudioPlayer:audio_player_device, Player:player, Delay:float)<suspends>:void={

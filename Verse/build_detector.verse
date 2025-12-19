@@ -14,12 +14,10 @@ build_detector:= class:
             for:
                 Detector:BuildZone.Detectors
                 PropMover := Detector.PropMover
-                PropNote := Detector.NoteProp
             do:
                 PropMover.Reset()
                 PropMover.Enable()
                 PropMover.Begin()
-                Print("{PropMover.GetTransform().Translation}")
             race:
                 SongCompleteEvent.Await()
                 loop:
@@ -30,16 +28,6 @@ build_detector:= class:
                     Detector := BuildZone.RightHitEvent.Await()
                     spawn {NewBuildDetected(Detector, Player, Song)}
                     Sleep(0.0)
-    }
-
-    Cleanup():void={
-        Print("BuildDetector Cleanup called")
-        for (Subscription:HitEventSubscriptions) do Subscription.Cancel
-    }
-
-    Reset():void={
-        Cleanup()
-        set HitEventSubscriptions = array{}
     }
 
     OnPropHit(Detector:note_detector, Player:player, SongData:song):void={

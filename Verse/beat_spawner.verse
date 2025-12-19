@@ -23,10 +23,6 @@ beat_spawner:= class:
 
     Cleanup():void={
         for (Prop:SpawnedProps, Prop.IsValid[]) do Prop.Dispose()
-    }
-
-    Reset():void={
-        Cleanup()
         set SpawnedProps = array{}
     }
 

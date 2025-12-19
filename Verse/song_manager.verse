@@ -62,7 +62,6 @@ song_manager := class:
 
         set SongActive = false
         BeatSpawner.Cleanup()
-        BuildDetector.Cleanup()
         ScoreManager.Cleanup(PlayerData.Player)
         Song.AudioPlayer.Stop(PlayerData.Player)
 

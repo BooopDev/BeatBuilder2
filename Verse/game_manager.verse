@@ -2,23 +2,48 @@ using { /Fortnite.com/Devices }
 using { /Verse.org/Simulation }
 using { /UnrealEngine.com/Temporary/Diagnostics }
 using { /UnrealEngine.com/Temporary/UI }
+using { /Verse.org/Random }
+using { /UnrealEngine.com/Temporary/SpatialMath }
 
 game_manager := class(creative_device):
+    @editable BuildZones:[]build_zone = array{}
+    @editable Lobbies:[]lobby_manager = array{}
+    @editable AudioPlayerBindings:[]song_audio_binding = array{}
+    @editable GameConfig:game_config = game_config{}
+
     @editable CreateLobbyButton:button_device = button_device{}
     @editable JoinLobbyButton:button_device = button_device{}
-    @editable AudioPlayers:[]audio_player_device = array{}
-    @editable NoteTracker:tracker_device = tracker_device{}
-    @editable GameConfig:game_config = game_config{}
-    @editable BuildZones:[]build_zone = array{}
-    @editable GoldGranter:item_granter_device = item_granter_device{}
+
+    @editable TestProp:creative_prop = creative_prop{}
 
     var Songs:[]song = array{}
-    var Lobbies:[]lobby_manager = array{}
     var PlayerList:[player]player_data = map{}
-
     SessionManager:session_manager = session_manager{}
 
     OnBegin<override>()<suspends>:void={
+        InitializeSongs()
+
+        CreateLobbyButton.InteractedWithEvent.Subscribe(OnCreateLobbyInteracted)
+        JoinLobbyButton.InteractedWithEvent.Subscribe(OnJoinLobbyInteracted)
+
+        SessionManager.Initialize(Self)
+        for (Lobby:Lobbies) do Lobby.Initialize(Self)
+        for (BuildZone:BuildZones) do BuildZone.Initialize()
+
+        Print("{Lobbies.Length} Lobbies Found")
+        Print ("{Songs.Length} Songs Found")
+        Print("{BuildZones.Length} Buildzones Found")
+        # spawn {TestLoop()}
+    }
+
+    TestLoop()<suspends>:void={
+        if (FortChar := GetPlayspace().GetFortCharacter[0]):
+            loop:
+                Sleep(0.2)
+                Print("TestProp: {TestProp.GetTransform().Translation}\n Player: {FortChar.GetTransform().Translation}")
+    }
+
+    InitializeSongs():void={
         set Songs = array:
             songs.bbl_drizzy{}
             songs.bussin{}
@@ -30,66 +55,84 @@ game_manager := class(creative_device):
             songs.royalty{}
             songs.bussin_snapped{}
             songs.favela{}
+
+        BindingNames := for (Binding:AudioPlayerBindings) do Binding.SongName
+        SongNames := for (Song:Songs) do Song.Name
+
+        if (BindingNames.HasDuplicates[]):
+            Debug.LogError("Duplicate Audio Player Binding Names Found")
+        if (SongNames.HasDuplicates[]):
+            Debug.LogError("Duplicate Songs Found")
         
-        CreateLobbyButton.InteractedWithEvent.Subscribe(OnCreateLobbyInteracted)
-        JoinLobbyButton.InteractedWithEvent.Subscribe(OnJoinLobbyInteracted)
-        set Lobbies = GetLobbies()
-        for (BuildZone:BuildZones) do BuildZone.Initialize()
-        for(Index->Song:Songs, AudioPlayer := AudioPlayers[Index]) do set Song.AudioPlayer = AudioPlayer
-
-        SessionManager.Initialize(Self)
-        Print("{Lobbies.Length} Lobbies Found")
-        Print ("{Songs.Length} Songs Found")
-        Print("{BuildZones.Length} Buildzones Found")
+        var SuccessCount:int = 0
+        
+        for:
+            Song:Songs
+            AudioPlayerBinding:AudioPlayerBindings
+            AudioPlayerBinding.SongName = Song.Name
+        do:
+            set Song.AudioPlayer = AudioPlayerBinding.AudioPlayer
+            set SuccessCount += 1
+            
+        if (SuccessCount <> Songs.Length):
+            Debug.LogError("Not all Songs were matched with an Audio Player Binding")
     }
 
-    OnCreateLobbyInteracted(Agent:agent):void = spawn{OpenCreateLobbyUI(Agent)}
-    OnJoinLobbyInteracted(Agent:agent):void = spawn{OpenJoinLobbyUI(Agent)}
-
-    OpenCreateLobbyUI(Agent:agent)<suspends>:void=
-        if (Player:= player[Agent]):
-            Result:= ui_song_selection{Player:= Player, Songs:= Songs}.ShowUI()
-            if (Result(2) = "Cancel") then return
-            
-            Print("SongIndex: {Result(0)}, Difficulty: {Result(1)}, Mode: {Result(2)}")
-            CreateNewLobby(Player, Result(0), Result(1), Result(2))
-            NoteTracker.Remove(Agent)
-
-    OpenJoinLobbyUI(Agent:agent)<suspends>:void=
-        if (Player:= player[Agent]):
-            AvailableLobbies := for(Lobby:Lobbies, Lobby.IsAvailable?, Lobby.Host?, Lobby.Players.Length > 0) do Lobby
-            Result:= ui_join_lobby{Player:= Player, Lobbies:= AvailableLobbies}.ShowUI()
-            if (Result(1) = "Cancel") then return
-            
-            Print("LobbyIndex: {Result(0)}")
-            JoinLobby(Player, Result(0))
-            NoteTracker.Remove(Agent)
-
-    CreateNewLobby(Host:player, SongIndex:int, Difficulty:int, Mode:string):void=
-        if (Lobby:= GetAvailableLobby[], Song := Songs[SongIndex], Track := Song.Tracks[Difficulty]):
-            set Lobby.Host = option {Host}
-            set Lobby.IsAvailable = if (Mode = "Public") then true else false
-            set Lobby.IsPublic = if (Mode = "Public") then true else false
-            set Lobby.Song = Song
-            set Lobby.Track = Track
-            Lobby.TeleportPlayer(Host)
-
-    JoinLobby(Player:player, LobbyIndex:int):void={
-        if (Lobby := Lobbies[LobbyIndex], Lobby.IsAvailable?, Lobby.Host?, Lobby.Players.Length > 0):
-            Lobby.TeleportPlayer(Player)
+    OnCreateLobbyInteracted(Agent:agent):void={
+        if (Player := Agent.TryGetPlayer[]):
+            spawn { TryCreateRandomLobby(Player) }
     }
 
-    GetLobbies():[]lobby_manager=
-        Objects:= FindCreativeObjectsWithTag(lobby_tag{})
-        for (Object:Objects, Lobby:= lobby_manager[Object]):
-            set Lobby.GameManagerOP = option{Self}
+    OnJoinLobbyInteracted(Agent:agent):void={
+        if (Player := Agent.TryGetPlayer[]):
+            spawn { TryJoinRandomLobby(Player) }
+    }
+
+    TryCreateRandomLobby(Player:player)<suspends>:void={
+        if:
+            Lobby := GetHostableLobby[]
+            Song := Songs[1] #! Hardcoded Temporarily
+            Track := Song.Tracks[0] #! Hardcoded Temporarily
+        then:
+            Lobby.ConfigureAndJoin(Player, Song, Track, lobby_privacy.Public)
+            GameConfig.NoteTracker.Remove(Player)
+            Print("Created Random Lobby With {Song.Name} ({Track.Name})")
+        else:
+            Print("Failed To Create Random Lobby")
+    }
+
+    TryJoinRandomLobby(Player:player)<suspends>:void={
+        if (Lobby := GetJoinableLobby[]):
+            Lobby.Join(Player)
+            GameConfig.NoteTracker.Remove(Player)
+            Print("Joined Random Lobby With {Lobby.Song.Name} ({Lobby.Track.Name})")
+        else:
+            Print("Failed To Join Random Lobby")
+    }
+
+    GetHostableLobby()<decides><transacts>:lobby_manager={
+        AvailableLobbies := for:
+            Lobby:Lobbies
+            Lobby.State = lobby_state.Available
+        do:
             Lobby
-    
-    GetAvailableLobby()<decides><transacts>:lobby_manager=
-        AvailableLobbies:= for (Lobby: Lobbies, Lobby.IsAvailable?, not Lobby.Host?) do Lobby
+
         AvailableLobbies[0]
+    }
+
+    GetJoinableLobby()<decides><transacts>:lobby_manager={
+        AvailableLobbies := for:
+            Lobby:Lobbies
+            Lobby.State = lobby_state.Waiting
+            Lobby.Privacy = lobby_privacy.Public
+            Lobby.Players.Length < Lobby.MaxPlayerCount
+        do:
+            Lobby
+
+        AvailableLobbies[0]
+    }
 
     GetAvailableBuildZone()<decides><transacts>:build_zone={
-        AvailableBuildZones:= for (BuildZone:BuildZones, not BuildZone.PlayerOP?) do BuildZone
+        AvailableBuildZones:= for (BuildZone:BuildZones, not BuildZone.CurrentPlayerDataOP?) do BuildZone
         AvailableBuildZones[0]
     }

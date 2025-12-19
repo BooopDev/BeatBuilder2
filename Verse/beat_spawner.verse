@@ -25,6 +25,11 @@ beat_spawner:= class:
         for (Prop:SpawnedProps, Prop.IsValid[]) do Prop.Dispose()
     }
 
+    Reset():void={
+        Cleanup()
+        set SpawnedProps = array{}
+    }
+
     SpawnNote(Structure:note_type, Side:lane_enum, NoteTime:float)<suspends>:void={
         MoveStartTime := NoteTime - Track.NoteMoveTime
         ChartNow := TimeHandler.GetChartTime()

@@ -2,28 +2,26 @@ using { /Fortnite.com/Devices }
 using { /Verse.org/Simulation }
 
 score_manager:= class:
+    PlayerData:player_data
     BuildZone:build_zone
     Config:game_config
     NotedMissedEvent:event()
     SongCompleteEvent:event()
 
-    var CurrentStreak:int = 0
-    
     Start()<suspends>:void={
-        if (Player:= BuildZone.PlayerOP?):
-            set BuildZone.CurrentScore = 0
-            set CurrentStreak = 0
+        set PlayerData.CurrentScore = 0
+        set PlayerData.CurrentStreak = 0
 
-            Config.ScoreHUDDevice.Show(Player, S2M("{BuildZone.CurrentScore}"))
-                
-            race:
-                SongCompleteEvent.Await()
-                loop:
-                    BuildData := BuildZone.BuildEvent.Await()
-                    AwaitBuildEvent(BuildData)
-                loop:
-                    NotedMissedEvent.Await()
-                    HandleMiss(Player)
+        Config.ScoreHUDDevice.Show(PlayerData.Player, S2M("{PlayerData.CurrentScore}"))
+            
+        race:
+            SongCompleteEvent.Await()
+            loop:
+                BuildData := BuildZone.BuildEvent.Await()
+                AwaitBuildEvent(BuildData)
+            loop:
+                NotedMissedEvent.Await()
+                HandleMiss(PlayerData.Player)
     }
 
     Cleanup(Player:player):void={
@@ -31,43 +29,37 @@ score_manager:= class:
         Config.ComboHUDDevice.Hide(Player)
     }
 
+    Reset():void={
+        set PlayerData.CurrentStreak = 0
+    }
+
     AwaitBuildEvent(BuildData:tuple(note_type,lane_enum,float))<suspends>:void={
         if:
             Result := BuildData.OverlapsNote[]
             Window := Result(0)
             Prop := Result(1)
-            Player := BuildZone.PlayerOP?
         then:
-            case(Window.Name):
-                "Perfect" => set BuildZone.PerfectScore += 1
-                "Amazing" => set BuildZone.AmazingScore += 1
-                "Great"   => set BuildZone.GreatScore += 1
-                "Okay"    => set BuildZone.OkayScore += 1
-                "NearMiss"=> set BuildZone.NearMissScore += 1
-                _         => set BuildZone.MissScore += 1
+            if (set PlayerData.ScoreData[Window] += 1){}
             
-
             NoteScore := Floor[Config.BaseNoteScore * Window.ScoreMultiplier] or 0
-            set BuildZone.CurrentScore += NoteScore
+            set PlayerData.CurrentScore += NoteScore
 
-            set CurrentStreak += 1
-            if (CurrentStreak > BuildZone.LongestStreak):
-                set BuildZone.LongestStreak = CurrentStreak
+            set PlayerData.CurrentStreak += 1
+            if (PlayerData.CurrentStreak > PlayerData.LongestStreak):
+                set PlayerData.LongestStreak = PlayerData.CurrentStreak
 
-            Window.HUDDevice.Show(Player)
-            Config.ComboHUDDevice.Show(Player, S2M("X{CurrentStreak}"))
-            Config.ScoreHUDDevice.Show(Player, S2M("{BuildZone.CurrentScore}"))
-
+            Window.HUDDevice.Show(PlayerData.Player)
+            Config.ComboHUDDevice.Show(PlayerData.Player, S2M("X{PlayerData.CurrentStreak}"))
+            Config.ScoreHUDDevice.Show(PlayerData.Player, S2M("{PlayerData.CurrentScore}"))
             Prop.Dispose()
         else:
-            if (Player := BuildZone.PlayerOP?):
-                HandleMiss(Player)
+            HandleMiss(PlayerData.Player)
         
     }
 
     HandleMiss(Player:player):void={
-        set BuildZone.MissScore += 1
-        set CurrentStreak = 0
+        set PlayerData.MissedNotes += 1
+        set PlayerData.CurrentStreak = 0
         Config.MissHUDDevice.Show(Player)
         Config.ComboHUDDevice.Show(Player, S2M(""))
     }
@@ -96,10 +88,10 @@ score_manager:= class:
             set TotalPre = 0.0
             set TotalPost = 0.0
 
-            Print(
-                "CandidateNote: Struct={NoteStruct.ToString()}, Lane={NoteLane.ToString()}, " +
-                "NoteTime={NoteTime}, Delta={Delta}"
-            )
+            # Print(
+            #     "CandidateNote: Struct={NoteStruct.ToString()}, Lane={NoteLane.ToString()}, " +
+            #     "NoteTime={NoteTime}, Delta={Delta}"
+            # )
 
             for (Index -> Window:Config.TimingWindows):
                 set TotalPre  += Window.PreDelay

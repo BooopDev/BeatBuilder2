@@ -15,3 +15,5 @@ game_config<public>:= struct<concrete><public>:
     @editable ComboHUDDevice<public>: hud_message_device = hud_message_device{}
     @editable BaseNoteScore<public>:int = 100
     @editable MissHUDDevice<public>:hud_message_device = hud_message_device{}
+    @editable GoldGranter<public>:item_granter_device = item_granter_device{}
+    @editable NoteTracker<public>:tracker_device = tracker_device{}

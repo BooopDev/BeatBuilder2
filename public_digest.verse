@@ -14,4 +14,7 @@ Code<public>:= module:
 Assets<public>:= module:
     UI<public>:= module{}
 
-UI<public>:= module{}
+UI<public>:= module:
+    Devices<public>:= module:
+        HUDController<public>:= module:
+            Widgets<public>:= module{}

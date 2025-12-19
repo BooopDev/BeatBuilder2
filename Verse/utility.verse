@@ -71,6 +71,12 @@ ArraySync(Array:[]t, Function(Element:t)<suspends>:u where t:type, u:type)<suspe
         array{}
 
 #* Player / Agent / FortCharacter
+(Agent:agent).TryGetPlayer<public>()<decides><transacts>:player={
+    Player := player[Agent]
+    Player.IsActive[]
+    return Player
+}
+
 (Playspace:fort_playspace).GetPlayerCount<public>()<transacts>:int = Playspace.GetPlayers().Length
 (Playspace:fort_playspace).GetPlayer<public>(Index:int)<transacts><decides>:player = Playspace.GetPlayers()[Index]
 (CreativeObject:creative_object_interface).GetAnyPlayer<public>()<transacts><decides>:agent=
@@ -190,6 +196,14 @@ operator'+'<localizes><public>(P:player, M:message)<transacts>:message = "{P} {M
     for(Num:Input):
         set Total += Num
     return Total
+
+(Input:[]t where t:subtype(comparable)).HasDuplicates<public>()<decides><transacts>:void=
+    var SeenValues:[t]logic = map{}
+    for (Value : Input):
+        if (SeenValues[Value]):
+            true?
+        set SeenValues = ConcatenateMaps(SeenValues, map{Value => true})
+    false?
 
 (Input:[]t where t:type).Sort<public>(Comparer:type{_(:t, :t)<transacts>:int}, SortOrder:OrderBy)<transacts>:[]t=
     if (Input.Length > 1, Pivot := Input[Floor[Input.Length * 0.5]]):
@@ -382,6 +396,7 @@ Debug<public> := module:
     LogError<public>(String:string)<transacts>:void=
         Print("{String}", ?Color :=color{R :=1.0,G :=0.0,B :=0.0}, ?Duration :=10.0)
         log{Channel :=DebugLogChannel}.PrintCallStack()
+        Err()
 
     LogWarning<public>(String:string)<transacts>:void = Print("{String}", ?Color :=color{R :=1.0,G :=1.0,B :=0.0}, ?Duration :=5.0)
     LogInfo<public>(String:string)<transacts>:void = Print("{String}", ?Color :=color{R :=0.0,G :=0.0,B :=1.0})

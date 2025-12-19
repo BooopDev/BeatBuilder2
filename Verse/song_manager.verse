@@ -3,72 +3,82 @@ using { /Verse.org/Simulation }
 using { /UnrealEngine.com/Temporary/Diagnostics }
 
 song_manager := class:
-    SongCompleteEvent:event() = event(){}
+    var SongActive:logic = false
+    var EarlyExit:logic = false
 
-    StartSong(Song:song, Track:track, BuildZones:[]build_zone, Config:game_config)<suspends>:void={
-        SongStartArray := for (BuildZone:BuildZones, Player := BuildZone.PlayerOP?):
-            (BuildZone, Player, Song, Track, Config)
+    StartSong(Song:song, Track:track, BuildZones:[]build_zone, GameManager:game_manager)<suspends>:void={
+        SongStartArray := for (BuildZone:BuildZones, PlayerData := BuildZone.CurrentPlayerDataOP?):
+            (BuildZone, PlayerData, Song, Track, GameManager)
 
         ArraySync(SongStartArray, StartPlaying)
     }
 
-    StartPlaying(BuildZone:build_zone, Player:player, Song:song, Track:track, Config:game_config)<suspends>:void={
+    StartPlaying(BuildZone:build_zone, PlayerData:player_data, Song:song, Track:track, GameManager:game_manager)<suspends>:void={
         BuildZone.ResetData()
+        PlayerData.ResetData()
+        SongCompleteEvent:event() = event(){}
 
-        TimeHandler:= time_handler{}
-        TimeHandler.Start(Track.StartDelay)
+        TimeHandler := time_handler{}
     
         BeatSpawner:beat_spawner = beat_spawner:
-            BuildZone:= BuildZone
-            Config:= Config
-            Track:= Track
-            TimeHandler:= TimeHandler
+            BuildZone := BuildZone
+            Config := GameManager.GameConfig
+            Track := Track
+            TimeHandler := TimeHandler
             SongCompleteEvent := SongCompleteEvent
 
         BuildDetector:build_detector = build_detector:
-            BuildZone:= BuildZone
+            BuildZone := BuildZone
             Song := Song
-            Config:= Config
-            TimeHandler:= TimeHandler
+            Config := GameManager.GameConfig
+            TimeHandler := TimeHandler
             SongCompleteEvent := SongCompleteEvent
 
         ScoreManager:score_manager = score_manager:
-            BuildZone:= BuildZone
-            Config:= Config
-            NotedMissedEvent:= BeatSpawner.NotedMissedEvent
+            PlayerData := PlayerData
+            BuildZone := BuildZone
+            Config := GameManager.GameConfig
+            NotedMissedEvent := BeatSpawner.NotedMissedEvent
             SongCompleteEvent := SongCompleteEvent
 
-        spawn {PlayAudio(Song.AudioPlayer, Player, Track.StartDelay - Config.InputOffset)}
+        set SongActive = true
 
         race:
-            BeatSpawner.Start()
-            BuildDetector.Start()
-            ScoreManager.Start()
+            sync:
+                TimeHandler.Start(Track.StartDelay)
+                PlayAudio(Song.AudioPlayer, PlayerData.Player, Track.StartDelay - GameManager.GameConfig.InputOffset)
+                BeatSpawner.Start()
+                BuildDetector.Start()
+                ScoreManager.Start()
             block:
-                BuildZone.ExitEvent.Await()
-                WaitAndFinish()
+                BuildZone.PlayerExitEvent.Await()
+                set EarlyExit = true
+                SongCompleteEvent.Signal()
+                Sleep(1.0)
             block:
                 Sleep(Song.Duration + Track.StartDelay)
-                WaitAndFinish()
+                SongCompleteEvent.Signal()
+                Sleep(1.0)
 
+        set SongActive = false
         BeatSpawner.Cleanup()
         BuildDetector.Cleanup()
-        ScoreManager.Cleanup(Player)
-        Song.AudioPlayer.Stop(Player)
+        ScoreManager.Cleanup(PlayerData.Player)
+        Song.AudioPlayer.Stop(PlayerData.Player)
 
-        if (Player.IsActive[], ScoreScreen := BuildZone.UIManager.ScoreScreenOP?):
-            ScoreScreen.UpdateData(BuildZone)
+        if (not EarlyExit?, PlayerData.Player.IsActive[], ScoreScreen := PlayerData.UIManager.ScoreScreenOP?):
+            ScoreScreen.UpdateData(PlayerData)
             ScoreScreen.ShowInteractive()
+            GameManager.GameConfig.GoldGranter.GrantItem(PlayerData.Player)
 
+        GameManager.GameConfig.HubTeleporter.Teleport(PlayerData.Player)
         BuildZone.ResetData()
-    }
-
-    WaitAndFinish()<suspends>:void={
-        SongCompleteEvent.Signal()
-        Sleep(1.0)
+        BuildZone.Unregister()
+        PlayerData.ResetData()
     }
 
     PlayAudio(AudioPlayer:audio_player_device, Player:player, Delay:float)<suspends>:void={
         Sleep(Delay)
-        AudioPlayer.Play(Player)
+        if (SongActive?):
+            AudioPlayer.Play(Player)
     }

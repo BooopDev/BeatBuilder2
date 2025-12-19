@@ -16,6 +16,7 @@ ui_score_screen := class(ui_base):
         ContinueButton.OnClick().Subscribe(OnContinue)
         ContinueButton.SetText(S2M("Continue"))
     }
+    
     CreateCanvas<override>():canvas={
         canvas:
             Slots := array:
@@ -30,15 +31,19 @@ ui_score_screen := class(ui_base):
 
     }
 
-    UpdateData(BuildZone:build_zone):void={
-        set ScoreScreenWidget.PerfectScore = BuildZone.PerfectScore
-        set ScoreScreenWidget.AmazingScore = BuildZone.AmazingScore
-        set ScoreScreenWidget.GreatScore = BuildZone.GreatScore
-        set ScoreScreenWidget.OkayScore = BuildZone.OkayScore
-        set ScoreScreenWidget.NearMissScore = BuildZone.NearMissScore
-        set ScoreScreenWidget.MissScore = BuildZone.MissScore
-        set ScoreScreenWidget.TotalScore = BuildZone.CurrentScore
-        set ScoreScreenWidget.TotalStreak = BuildZone.LongestStreak
+    UpdateData(PlayerData:player_data):void={
+        for (Window -> Count : PlayerData.ScoreData):
+            case(Window.Name):
+                "Perfect" => set ScoreScreenWidget.PerfectScore = Count
+                "Amazing" => set ScoreScreenWidget.AmazingScore = Count
+                "Great"   => set ScoreScreenWidget.GreatScore = Count
+                "Okay"    => set ScoreScreenWidget.OkayScore = Count
+                "NearMiss"=> set ScoreScreenWidget.NearMissScore = Count
+                _ => # 
+
+        set ScoreScreenWidget.MissScore = PlayerData.MissedNotes
+        set ScoreScreenWidget.TotalScore = PlayerData.CurrentScore
+        set ScoreScreenWidget.TotalStreak = PlayerData.LongestStreak
     }
 
     OnContinue(Message:widget_message):void={

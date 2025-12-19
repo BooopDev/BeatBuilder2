@@ -6,13 +6,6 @@ using { /Verse.org/Colors }
 using { /Verse.org/Simulation }
 using { /Verse.org/Simulation/Tags }
 
-player_data := class<unique>:
-    Player:player
-    Agent:agent
-    FortChar:fort_character
-    BuildZone:build_zone
-    RemovedEvent:event() = event(){}
-
 session_manager := class():
     var GameManagerOP: ?game_manager = false
 
@@ -38,12 +31,11 @@ session_manager := class():
             NewPlayerData := player_data:
                 Player := Player
                 Agent := Player
-                BuildZone := GameManager.GetAvailableBuildZone[]
                 FortChar := Player.GetFortCharacter[]
+                UIManager := ui_manager{}
 
             set GameManager.PlayerList[Player] = NewPlayerData
         then:
-            NewPlayerData.BuildZone.Register(Player)
             Print("SessionManager:\n"+ P2M(Player) + " registered")
     }
 
@@ -56,7 +48,10 @@ session_manager := class():
             for (Key -> Value : GameManager.PlayerList, Key <> Player):
                 set NewList = ConcatenateMaps(NewList, map{Key => Value})
             set GameManager.PlayerList = NewList
+
             PlayerData.RemovedEvent.Signal()
-            PlayerData.BuildZone.ExitEvent.Signal()
+            if (BuildZone := PlayerData.CurrentBuildZoneOP?):
+                BuildZone.PlayerExitEvent.Signal()
+
             Print("SessionManager:\n"+ P2M(Player) + " removed")
     }

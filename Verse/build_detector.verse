@@ -1,4 +1,5 @@
 using { /Verse.org/Simulation }
+using { /UnrealEngine.com/Temporary/SpatialMath }
 
 build_detector:= class:
     BuildZone:build_zone
@@ -9,14 +10,16 @@ build_detector:= class:
     var HitEventSubscriptions:[]cancelable = array{}
 
     Start()<suspends>:void={
-        if (Player := BuildZone.PlayerOP?):
+        if (Player := BuildZone.CurrentPlayerDataOP?.Player):
             for:
                 Detector:BuildZone.Detectors
-                PropMover:= Detector.PropMover
+                PropMover := Detector.PropMover
+                PropNote := Detector.NoteProp
             do:
+                PropMover.Reset()
                 PropMover.Enable()
                 PropMover.Begin()
-
+                Print("{PropMover.GetTransform().Translation}")
             race:
                 SongCompleteEvent.Await()
                 loop:
@@ -34,6 +37,11 @@ build_detector:= class:
         for (Subscription:HitEventSubscriptions) do Subscription.Cancel
     }
 
+    Reset():void={
+        Cleanup()
+        set HitEventSubscriptions = array{}
+    }
+
     OnPropHit(Detector:note_detector, Player:player, SongData:song):void={
         spawn{NewBuildDetected(Detector, Player, SongData)}
     }
@@ -42,10 +50,10 @@ build_detector:= class:
         Detector.PropMover.Reset()
         BuildChartTime := TimeHandler.GetChartTime()
 
-        Print(
-            "BuildDetected: Note={Detector.Note.ToString()}, Lane={Detector.Lane.ToString()}, " +
-            "BuildChartTime={BuildChartTime}, SongName ={SongData.Name}"
-        )
+        # Print(
+        #     "BuildDetected: Note={Detector.Note.ToString()}, Lane={Detector.Lane.ToString()}, " +
+        #     "BuildChartTime={BuildChartTime}, SongName ={SongData.Name}"
+        # )
 
         BuildZone.BuildEvent.Signal(Detector.Note, Detector.Lane, BuildChartTime)
         Sleep(Config.DestructionDelay)

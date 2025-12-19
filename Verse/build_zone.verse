@@ -10,58 +10,58 @@ build_zone:= class<unique>(creative_device):
     @editable LeftExplosive:explosive_device = explosive_device{}
     @editable RightExplosive:explosive_device = explosive_device{}
     @editable Teleporter:teleporter_device = teleporter_device{}
-    var PlayerOP:?player = false
-    var InitialTransform:?transform = false
+    @editable ExitButton:button_device = button_device{}
+
+    var CurrentPlayerDataOP:?player_data = false
+    var InitialTransform:transform = transform{}
     var NoteQueue:[]tuple(note_type,lane_enum,float,creative_prop) = array{}
-
-    var PerfectScore:int = 0
-    var AmazingScore:int = 0
-    var GreatScore:int = 0
-    var OkayScore:int = 0
-    var NearMissScore:int = 0
-    var MissScore:int = 0
-    var CurrentScore:int = 0
-    var LongestStreak:int = 0
-
-    UIManager:ui_manager = ui_manager{}
 
     BuildEvent:event(tuple(note_type,lane_enum,float)) = event(tuple(note_type,lane_enum,float)){}
     LeftHitEvent:event(note_detector) = event(note_detector){}
     RightHitEvent:event(note_detector) = event(note_detector){}
-    ExitEvent:event() = event(){}
+    PlayerExitEvent:event() = event(){}
 
     Initialize():void={
         ResetData()
-        set InitialTransform = option{GetTransform()}
+        set InitialTransform = GetTransform()
         SubscribePropMovers()
+        ExitButton.InteractedWithEvent.Subscribe(OnExitButtonInteracted)
     }
 
-    Register(Player:player):void={
+    OnExitButtonInteracted(Agent:agent):void={
+        PlayerExitEvent.Signal()
+    }
+
+    Register(PlayerData:player_data):void={
         ResetData()
-        UIManager.Initialize(Player)
-        set PlayerOP = option {Player}
+        set CurrentPlayerDataOP = option {PlayerData}
     }
 
     Unregister():void={
         ResetData()
-        set PlayerOP = false
+        set CurrentPlayerDataOP = false
+        TeleportTo[InitialTransform] or void
     }
 
     ResetData():void={
-        set CurrentScore = 0
-        set LongestStreak = 0
-        set PerfectScore = 0
-        set AmazingScore = 0
-        set GreatScore = 0
-        set OkayScore = 0
-        set NearMissScore = 0
-        set MissScore = 0
+        for (Detector:Detectors, PropMover := Detector.PropMover, PropNote := Detector.NoteProp):
+            PropMover.Reset()
+            PropMover.Disable()
+            PropMover.Reset()
+            FixedTransform := transform:
+                    Translation := PropMover.GetTransform().Translation
+                    Scale := vector3{X:=0.33, Y:=0.33, Z:=0.33}
+
+            PropNote.TeleportTo[FixedTransform] or void
+                
+        LeftExplosive.Reset()
+        RightExplosive.Reset()
         set NoteQueue = array{}
     }
 
     SubscribePropMovers():void={
-        for (Detector:Detectors):
-            Detector.PropMover.PropHitEvent.SubscribeEmpty(OnPropHit, Detector)
+        for (Detector:Detectors, PropMover := Detector.PropMover):
+            PropMover.PropHitEvent.SubscribeEmpty(OnPropHit, Detector)
     }
 
     OnPropHit(Detector:note_detector):void={

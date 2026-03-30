@@ -51,3 +51,7 @@ note_window<public>:= class<unique><concrete>:
 song_audio_binding := class<concrete><unique>:
     @editable SongName:string = ""
     @editable AudioPlayer:audio_player_device = audio_player_device{}
+
+song_switch := class<concrete><unique>:
+    @editable Switch:switch_device = switch_device{}
+    @editable Name:string = ""

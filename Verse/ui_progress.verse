@@ -12,6 +12,7 @@ ui_progress := class(ui_base):
 
     Initialize<override>():void={
         (super:)Initialize()
+        Print("Initializing Progress UI")
         UpdateProgress(0, 0.0)
     }
 

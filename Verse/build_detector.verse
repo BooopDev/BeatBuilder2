@@ -30,6 +30,14 @@ build_detector:= class:
                     Sleep(0.0)
     }
 
+    Cleanup():void={
+        if (Player := BuildZone.CurrentPlayerDataOP?.Player):
+            BuildZone.LeftExplosive.Reset()
+            BuildZone.RightExplosive.Reset()
+            BuildZone.LeftExplosive.Explode(Player)
+            BuildZone.RightExplosive.Explode(Player)
+    }
+
     OnPropHit(Detector:note_detector, Player:player, SongData:song):void={
         spawn{NewBuildDetected(Detector, Player, SongData)}
     }

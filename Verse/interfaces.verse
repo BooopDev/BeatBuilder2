@@ -1,0 +1,2 @@
+IManager := interface:
+    Register():void

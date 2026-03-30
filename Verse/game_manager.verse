@@ -16,9 +16,13 @@ game_manager := class(creative_device):
 
     @editable TestProp:creative_prop = creative_prop{}
 
+    @editable SongSwitches:[]song_switch = array{}
+    @editable DifficultySwitches:[]song_switch = array{}
+
     var Songs:[]song = array{}
     var PlayerList:[player]player_data = map{}
     SessionManager:session_manager = session_manager{}
+
 
     OnBegin<override>()<suspends>:void={
         InitializeSongs()
@@ -80,7 +84,7 @@ game_manager := class(creative_device):
 
     OnCreateLobbyInteracted(Agent:agent):void={
         if (Player := Agent.TryGetPlayer[]):
-            spawn { TryCreateRandomLobby(Player) }
+            spawn { TryCreateLobby(Player) }
     }
 
     OnJoinLobbyInteracted(Agent:agent):void={
@@ -91,8 +95,21 @@ game_manager := class(creative_device):
     TryCreateRandomLobby(Player:player)<suspends>:void={
         if:
             Lobby := GetHostableLobby[]
-            Song := Songs[1] #! Hardcoded Temporarily
+            Song := Songs[7] #! Hardcoded Temporarily
             Track := Song.Tracks[0] #! Hardcoded Temporarily
+        then:
+            Lobby.ConfigureAndJoin(Player, Song, Track, lobby_privacy.Public)
+            GameConfig.NoteTracker.Remove(Player)
+            Print("Created Random Lobby With {Song.Name} ({Track.Name})")
+        else:
+            Print("Failed To Create Random Lobby")
+    }
+
+    TryCreateLobby(Player:player)<suspends>:void={
+        if:
+            Lobby := GetHostableLobby[]
+            Song := GetCurrentSongSwitchValue[Player]
+            Track := GetCurrentDifficultySwitchValue[Song, Player]
         then:
             Lobby.ConfigureAndJoin(Player, Song, Track, lobby_privacy.Public)
             GameConfig.NoteTracker.Remove(Player)
@@ -135,4 +152,30 @@ game_manager := class(creative_device):
     GetAvailableBuildZone()<decides><transacts>:build_zone={
         AvailableBuildZones:= for (BuildZone:BuildZones, not BuildZone.CurrentPlayerDataOP?) do BuildZone
         AvailableBuildZones[0]
+    }
+
+    GetCurrentSongSwitchValue(Player:player)<transacts><decides>:song={
+        var SongOP:?song = false
+
+        for:
+            SongSwitch:SongSwitches
+        do:
+            if (SongSwitch.Switch.GetCurrentState[Player]):
+                for (Song:Songs, Song.Name = SongSwitch.Name):
+                    set SongOP = option{Song}
+        
+        return SongOP? or Songs[0]
+    }
+
+    GetCurrentDifficultySwitchValue(Song:song, Player:player)<transacts><decides>:track={
+        var TrackOP:?track = false
+
+        for:
+            DifficultySwitch:DifficultySwitches
+        do:
+            if (DifficultySwitch.Switch.GetCurrentState[Player]):
+                for (Track:Song.Tracks, Track.Name = DifficultySwitch.Name):
+                    set TrackOP = option{Track}
+
+        return TrackOP? or Song.Tracks[0]
     }

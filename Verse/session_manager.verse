@@ -6,9 +6,13 @@ using { /Verse.org/Colors }
 using { /Verse.org/Simulation }
 using { /Verse.org/Simulation/Tags }
 
-session_manager := class():
+session_manager := class(IManager):
     var GameManagerOP: ?game_manager = false
 
+    Register<override>():void={
+
+    }
+    
     Initialize(GameManager : game_manager):void={
         set GameManagerOP = option{GameManager}
         SetupPlayers()
@@ -36,6 +40,7 @@ session_manager := class():
 
             set GameManager.PlayerList[Player] = NewPlayerData
         then:
+            NewPlayerData.UIManager.Initialize(Player)
             Print("SessionManager:\n"+ P2M(Player) + " registered")
     }
 

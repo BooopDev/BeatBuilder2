@@ -13,6 +13,7 @@ ui_score_screen := class(ui_base):
 
     Initialize<override>():void={
         (super:)Initialize()
+        Print("Initializing Score Screen UI")
         ContinueButton.OnClick().Subscribe(OnContinue)
         ContinueButton.SetText(S2M("Continue"))
     }

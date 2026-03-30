@@ -39,7 +39,10 @@ score_manager:= class:
             Window := Result(0)
             Prop := Result(1)
         then:
-            if (set PlayerData.ScoreData[Window] += 1){}
+            if (not PlayerData.ScoreData[Window], set PlayerData.ScoreData[Window] = 0){}
+             
+            if (set PlayerData.ScoreData[Window] += 1):
+                Print("{Window.Name} +1")
             
             NoteScore := Floor[Config.BaseNoteScore * Window.ScoreMultiplier] or 0
             set PlayerData.CurrentScore += NoteScore
@@ -54,7 +57,6 @@ score_manager:= class:
             Prop.Dispose()
         else:
             HandleMiss(PlayerData.Player)
-        
     }
 
     HandleMiss(Player:player):void={

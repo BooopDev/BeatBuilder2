@@ -38,9 +38,9 @@ build_zone:= class<unique>(creative_device):
     }
 
     Unregister():void={
-        ResetData()
         set CurrentPlayerDataOP = false
         TeleportTo[InitialTransform] or void
+        ResetData()
     }
 
     ResetData():void={

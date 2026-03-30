@@ -62,17 +62,26 @@ song_manager := class:
 
         set SongActive = false
         BeatSpawner.Cleanup()
+        BuildDetector.Cleanup()
         ScoreManager.Cleanup(PlayerData.Player)
         Song.AudioPlayer.Stop(PlayerData.Player)
 
-        if (not EarlyExit?, PlayerData.Player.IsActive[], ScoreScreen := PlayerData.UIManager.ScoreScreenOP?):
+        PlayerDataActive := logic{PlayerData.Player.IsActive[]}
+        ScoreScreenOP := PlayerData.UIManager.ScoreScreenOP
+        Print(EarlyExit.ToString() + " " + PlayerDataActive.ToString())
+
+        if (not EarlyExit?, PlayerDataActive, ScoreScreen := ScoreScreenOP?):
+            Print("Showing Score Screen")
             ScoreScreen.UpdateData(PlayerData)
             ScoreScreen.ShowInteractive()
             GameManager.GameConfig.GoldGranter.GrantItem(PlayerData.Player)
+        else:
+            Print("Skipping Score Screen")
 
         GameManager.GameConfig.HubTeleporter.Teleport(PlayerData.Player)
-        BuildZone.ResetData()
+        GameManager.GameConfig.NoteTracker.Assign(PlayerData.Player)
         BuildZone.Unregister()
+        BuildZone.ResetData()
         PlayerData.ResetData()
     }
 
